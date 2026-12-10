@@ -78,20 +78,20 @@ Convenciones:
 
 ## Acceptance criteria
 
-- [ ] Abrir `index.html` (directamente o con `npx serve .`) carga el juego sin errores en la consola.
-- [ ] Romper un bloque muestra su explosión de sprites durante 300 ms.
-- [ ] Romper un bloque suelta exactamente 8 partículas de 3×3 px del color del bloque que caen y desaparecen a los 500 ms.
-- [ ] En pausa, explosiones y partículas quedan inmóviles y reanudan desde el mismo punto al continuar.
-- [ ] La explosión y las partículas del último bloque terminan su animación sobre la pantalla de victoria.
-- [ ] Reiniciar la partida no deja explosiones ni partículas de la partida anterior.
-- [ ] Cada bloque roto reproduce `break-sound.mp3` una vez y dos roturas seguidas se oyen superpuestas.
-- [ ] `M` alterna el sonido en cualquier fase y el HUD muestra `SILENCIO` solo cuando está desactivado.
-- [ ] Con el sonido desactivado, romper bloques no reproduce audio.
-- [ ] Recargar la página deja el sonido activado.
-- [ ] No se reproduce `ball-bounce.mp3` ni ningún otro audio.
-- [ ] Si el audio no se puede cargar o reproducir, el juego sigue funcionando sin errores no capturados.
-- [ ] `assets/spritesheet.js` y `assets/spritesheet-breakout.png` no cambian.
-- [ ] El repositorio no contiene `package.json`, bundler ni dependencias nuevas.
+- [X] Abrir `index.html` (directamente o con `npx serve .`) carga el juego sin errores en la consola.
+- [X] Romper un bloque muestra su explosión de sprites durante 300 ms.
+- [X] Romper un bloque suelta exactamente 8 partículas de 3×3 px del color del bloque que caen y desaparecen a los 500 ms.
+- [X] En pausa, explosiones y partículas quedan inmóviles y reanudan desde el mismo punto al continuar.
+- [X] La explosión y las partículas del último bloque terminan su animación sobre la pantalla de victoria.
+- [X] Reiniciar la partida no deja explosiones ni partículas de la partida anterior.
+- [X] Cada bloque roto reproduce `break-sound.mp3` una vez y dos roturas seguidas se oyen superpuestas.
+- [X] `M` alterna el sonido en cualquier fase y el HUD muestra `SILENCIO` solo cuando está desactivado.
+- [X] Con el sonido desactivado, romper bloques no reproduce audio.
+- [X] Recargar la página deja el sonido activado.
+- [X] No se reproduce `ball-bounce.mp3` ni ningún otro audio.
+- [X] Si el audio no se puede cargar o reproducir, el juego sigue funcionando sin errores no capturados.
+- [X] `assets/spritesheet.js` y `assets/spritesheet-breakout.png` no cambian.
+- [X] El repositorio no contiene `package.json`, bundler ni dependencias nuevas.
 
 ## Decisions
 
