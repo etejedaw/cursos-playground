@@ -12,10 +12,27 @@ const state = {
   ball: { x: 0, y: 0, size: 12, vx: 0, vy: 0, speed: 360 },
   blocks: [],
   explosions: [],
+  particles: [],
+  soundEnabled: true,
   keys: { left: false, right: false },
 };
 
 const POINTS_PER_BLOCK = 10;
+const BLOCK_EXPLOSION_DURATION_MS = 300;
+const PARTICLES_PER_BLOCK = 8;
+const PARTICLE_LIFETIME_MS = 500;
+const PARTICLE_SIZE = 3;
+const PARTICLE_SPEED = { min: 60, max: 160 };
+const PARTICLE_GRAVITY = 600;
+const PARTICLE_COLORS = {
+  red: '#e53935',
+  yellow: '#fdd835',
+  cyan: '#00bcd4',
+  magenta: '#d500f9',
+  hotpink: '#ff4081',
+  green: '#43a047',
+};
+const BREAK_SOUND = new Audio('assets/sounds/break-sound.mp3');
 const BLOCK = { width: 32, height: 16, columns: 15, top: 64 };
 const ROW_COLORS = ['red', 'yellow', 'cyan', 'magenta', 'hotpink', 'green'];
 
@@ -41,6 +58,7 @@ state.blocks = createBlocks();
 let lastTimestamp = 0;
 
 const PAUSE_KEYS = ['KeyP', 'Escape'];
+const SOUND_TOGGLE_KEY = 'KeyM';
 const KEY_BINDINGS = {
   ArrowLeft: 'left',
   KeyA: 'left',
@@ -63,6 +81,9 @@ window.addEventListener('keydown', (event) => {
     event.preventDefault();
   } else if (PAUSE_KEYS.includes(event.code)) {
     togglePause();
+    event.preventDefault();
+  } else if (event.code === SOUND_TOGGLE_KEY) {
+    toggleSound();
     event.preventDefault();
   }
 });
@@ -98,6 +119,7 @@ function resetGame() {
   state.score = 0;
   state.blocks = createBlocks();
   state.explosions = [];
+  state.particles = [];
   state.paddle.x = (CANVAS.width - state.paddle.w) / 2;
   state.ball.vx = 0;
   state.ball.vy = 0;
@@ -108,6 +130,10 @@ function resetGame() {
 function togglePause() {
   if (state.phase === 'playing') state.phase = 'paused';
   else if (state.phase === 'paused') state.phase = 'playing';
+}
+
+function toggleSound() {
+  state.soundEnabled = !state.soundEnabled;
 }
 
 function handleActionKey() {
@@ -161,13 +187,42 @@ function bounceBallOffBlock(ball, block) {
   }
 }
 
+function randomBetween(min, max) {
+  return min + Math.random() * (max - min);
+}
+
+function spawnParticles(block) {
+  const centerX = block.x + block.w / 2;
+  const centerY = block.y + block.h / 2;
+  for (let index = 0; index < PARTICLES_PER_BLOCK; index++) {
+    const angle = randomBetween(0, Math.PI * 2);
+    const speed = randomBetween(PARTICLE_SPEED.min, PARTICLE_SPEED.max);
+    state.particles.push({
+      x: centerX,
+      y: centerY,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      color: PARTICLE_COLORS[block.color],
+      elapsedMs: 0,
+    });
+  }
+}
+
+function playBreakSound() {
+  if (!state.soundEnabled) return;
+  const sound = BREAK_SOUND.cloneNode();
+  sound.play().catch(() => {});
+}
+
 function collideBallWithBlocks() {
   const { ball, blocks } = state;
   const hitBlock = blocks.find((block) => block.alive && overlapsBlock(ball, block));
   if (!hitBlock) return;
   hitBlock.alive = false;
   state.score += POINTS_PER_BLOCK;
-  state.explosions.push({ x: hitBlock.x, y: hitBlock.y, color: hitBlock.color, startedAt: performance.now() });
+  state.explosions.push({ x: hitBlock.x, y: hitBlock.y, color: hitBlock.color, elapsedMs: 0 });
+  spawnParticles(hitBlock);
+  playBreakSound();
   if (state.blocks.every((block) => !block.alive)) state.phase = 'won';
   bounceBallOffBlock(ball, hitBlock);
 }
@@ -209,13 +264,31 @@ function moveBall(dt) {
   if (ball.y > CANVAS.height) loseLife();
 }
 
-function removeFinishedExplosions() {
-  const now = performance.now();
-  state.explosions = state.explosions.filter((explosion) => now - explosion.startedAt < EXPLOSION_DURATION);
+function advanceExplosions(dtMs) {
+  state.explosions.forEach((explosion) => {
+    explosion.elapsedMs += dtMs;
+  });
+  state.explosions = state.explosions.filter((explosion) => explosion.elapsedMs < BLOCK_EXPLOSION_DURATION_MS);
+}
+
+function advanceParticles(dt, dtMs) {
+  state.particles.forEach((particle) => {
+    particle.vy += PARTICLE_GRAVITY * dt;
+    particle.x += particle.vx * dt;
+    particle.y += particle.vy * dt;
+    particle.elapsedMs += dtMs;
+  });
+  state.particles = state.particles.filter((particle) => particle.elapsedMs < PARTICLE_LIFETIME_MS);
+}
+
+function advanceEffects(dt) {
+  const dtMs = dt * 1000;
+  advanceExplosions(dtMs);
+  advanceParticles(dt, dtMs);
 }
 
 function update(dt) {
-  removeFinishedExplosions();
+  if (state.phase !== 'paused') advanceEffects(dt);
   const paddleCanMove = state.phase === 'start' || state.phase === 'ready' || state.phase === 'playing';
   if (paddleCanMove) movePaddle(dt);
   if (state.phase === 'ready') placeBallOnPaddle();
@@ -235,10 +308,14 @@ function drawHud() {
   ctx.fillText(`PUNTOS ${state.score}`, 12, 24);
   ctx.textAlign = 'right';
   ctx.fillText(`VIDAS ${state.lives}`, CANVAS.width - 12, 24);
+  if (!state.soundEnabled) {
+    ctx.textAlign = 'center';
+    ctx.fillText('SILENCIO', CANVAS.width / 2, 24);
+  }
 }
 
 const OVERLAY_MESSAGES = {
-  start: () => ['ARKANOID', 'Espacio para empezar'],
+  start: () => ['ARKANOID', 'Espacio para empezar', 'M: sonido'],
   paused: () => ['PAUSA', 'P o Esc para continuar'],
   gameover: () => ['GAME OVER', `Puntuación: ${state.score}`, 'Espacio para reiniciar'],
   won: () => ['¡VICTORIA!', `Puntuación: ${state.score}`, 'Espacio para reiniciar'],
@@ -269,13 +346,22 @@ function drawBlocks() {
 }
 
 function drawExplosions() {
-  const now = performance.now();
   state.explosions.forEach((explosion) => {
     const frames = EXPLOSION_FRAMES[explosion.color];
-    const progress = (now - explosion.startedAt) / EXPLOSION_DURATION;
+    const progress = explosion.elapsedMs / BLOCK_EXPLOSION_DURATION_MS;
     const frameIndex = Math.min(frames.length - 1, Math.floor(progress * frames.length));
     drawFrame(ctx, frames[frameIndex], explosion.x, explosion.y, BLOCK.width, BLOCK.height);
   });
+}
+
+function drawParticles() {
+  ctx.save();
+  state.particles.forEach((particle) => {
+    ctx.globalAlpha = 1 - particle.elapsedMs / PARTICLE_LIFETIME_MS;
+    ctx.fillStyle = particle.color;
+    ctx.fillRect(particle.x - PARTICLE_SIZE / 2, particle.y - PARTICLE_SIZE / 2, PARTICLE_SIZE, PARTICLE_SIZE);
+  });
+  ctx.restore();
 }
 
 function drawBall() {
@@ -288,6 +374,7 @@ function draw() {
   drawHud();
   drawBlocks();
   drawExplosions();
+  drawParticles();
   drawPaddle();
   if (state.phase !== 'start') drawBall();
   drawOverlay();
