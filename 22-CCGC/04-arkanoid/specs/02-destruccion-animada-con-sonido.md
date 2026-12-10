@@ -1,6 +1,6 @@
 # SPEC 02 — Destrucción de bloques animada y con sonido
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 01
 > **Date:** 2026-12-09
 > **Objective:** Hacer más visible la destrucción de un bloque con una explosión de 300 ms, partículas del color del bloque y el sonido `break-sound.mp3`, que se puede silenciar con `M`.
