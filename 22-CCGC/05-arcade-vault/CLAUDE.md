@@ -26,6 +26,10 @@ Estado actual: es el scaffold recién generado por `create-text-app` (contador e
 - **Entrada:** el teclado se lee con `useInput((e) => …)` (`e.key` para teclas especiales como `up` o `escape`, `e.input` para caracteres). Cada página registra sus propias teclas, y el layout raíz define los atajos globales con `Link shortcut`.
 - **Configuración (`text.config.ts`):** título, viewport de 100×32 celdas con tema `geistDark` y la lista de `hints`. Esos hints están duplicados a mano como `<KeyHint>` en `app/layout.tsx`: si cambias teclas o páginas, actualiza ambos sitios.
 
+## Skills
+
+Usa siempre /frontend-design para diseñar la interfaz de usuario
+
 ## Flujo spec-driven
 
 El trabajo se organiza con dos skills de `Klerith/fernando-skills` (versionadas en `skills-lock.json`, copiadas en `.claude/skills/`):
